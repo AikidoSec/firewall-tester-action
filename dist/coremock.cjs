@@ -5331,9 +5331,9 @@ var require_lib = __commonJS({
       if (module2.exports.supportsStreams) {
         return;
       }
-      var streams = require_streams()(streamModule2);
-      module2.exports.IconvLiteEncoderStream = streams.IconvLiteEncoderStream;
-      module2.exports.IconvLiteDecoderStream = streams.IconvLiteDecoderStream;
+      var streams2 = require_streams()(streamModule2);
+      module2.exports.IconvLiteEncoderStream = streams2.IconvLiteEncoderStream;
+      module2.exports.IconvLiteDecoderStream = streams2.IconvLiteDecoderStream;
       module2.exports.encodeStream = function encodeStream(encoding, options) {
         return new module2.exports.IconvLiteEncoderStream(module2.exports.getEncoder(encoding, options), options);
       };
@@ -26627,9 +26627,9 @@ var require_timers = __commonJS({
        * before the specified function or code is executed.
        * @param {*} arg
        */
-      constructor(callback, delay, arg) {
+      constructor(callback, delay2, arg) {
         this._onTimeout = callback;
-        this._idleTimeout = delay;
+        this._idleTimeout = delay2;
         this._timerArg = arg;
         this.refresh();
       }
@@ -26674,8 +26674,8 @@ var require_timers = __commonJS({
        * when the timer expires.
        * @returns {NodeJS.Timeout|FastTimer}
        */
-      setTimeout(callback, delay, arg) {
-        return delay <= RESOLUTION_MS ? setTimeout(callback, delay, arg) : new FastTimer(callback, delay, arg);
+      setTimeout(callback, delay2, arg) {
+        return delay2 <= RESOLUTION_MS ? setTimeout(callback, delay2, arg) : new FastTimer(callback, delay2, arg);
       },
       /**
        * The clearTimeout method cancels an instantiated Timer previously created
@@ -26701,8 +26701,8 @@ var require_timers = __commonJS({
        * when the timer expires.
        * @returns {FastTimer}
        */
-      setFastTimeout(callback, delay, arg) {
-        return new FastTimer(callback, delay, arg);
+      setFastTimeout(callback, delay2, arg) {
+        return new FastTimer(callback, delay2, arg);
       },
       /**
        * The clearTimeout method cancels an instantiated FastTimer previously
@@ -26728,8 +26728,8 @@ var require_timers = __commonJS({
        * @deprecated
        * @param {number} [delay=0] The delay in milliseconds to add to the now value.
        */
-      tick(delay = 0) {
-        fastNow += delay - RESOLUTION_MS + 1;
+      tick(delay2 = 0) {
+        fastNow += delay2 - RESOLUTION_MS + 1;
         onTick();
         onTick();
       },
@@ -30128,21 +30128,21 @@ var require_client_h1 = __commonJS({
         this.connection = "";
         this.maxResponseSize = client[kMaxResponseSize];
       }
-      setTimeout(delay, type) {
-        if (delay !== this.timeoutValue || type & USE_FAST_TIMER ^ this.timeoutType & USE_FAST_TIMER) {
+      setTimeout(delay2, type) {
+        if (delay2 !== this.timeoutValue || type & USE_FAST_TIMER ^ this.timeoutType & USE_FAST_TIMER) {
           if (this.timeout) {
             timers.clearTimeout(this.timeout);
             this.timeout = null;
           }
-          if (delay) {
+          if (delay2) {
             if (type & USE_FAST_TIMER) {
-              this.timeout = timers.setFastTimeout(onParserTimeout, delay, new WeakRef(this));
+              this.timeout = timers.setFastTimeout(onParserTimeout, delay2, new WeakRef(this));
             } else {
-              this.timeout = setTimeout(onParserTimeout, delay, new WeakRef(this));
+              this.timeout = setTimeout(onParserTimeout, delay2, new WeakRef(this));
               this.timeout.unref();
             }
           }
-          this.timeoutValue = delay;
+          this.timeoutValue = delay2;
         } else if (this.timeout) {
           if (this.timeout.refresh) {
             this.timeout.refresh();
@@ -35095,7 +35095,7 @@ var require_mock_utils = __commonJS({
       if (mockDispatch2.data.callback) {
         mockDispatch2.data = { ...mockDispatch2.data, ...mockDispatch2.data.callback(opts) };
       }
-      const { data: { statusCode, data, headers, trailers, error }, delay, persist } = mockDispatch2;
+      const { data: { statusCode, data, headers, trailers, error }, delay: delay2, persist } = mockDispatch2;
       const { timesInvoked, times } = mockDispatch2;
       mockDispatch2.consumed = !persist && timesInvoked >= times;
       mockDispatch2.pending = timesInvoked < times;
@@ -35104,10 +35104,10 @@ var require_mock_utils = __commonJS({
         handler.onError(error);
         return true;
       }
-      if (typeof delay === "number" && delay > 0) {
+      if (typeof delay2 === "number" && delay2 > 0) {
         setTimeout(() => {
           handleReply(this[kDispatches]);
-        }, delay);
+        }, delay2);
       } else {
         handleReply(this[kDispatches]);
       }
@@ -42536,7 +42536,7 @@ var require_util8 = __commonJS({
       }
       return true;
     }
-    function delay(ms) {
+    function delay2(ms) {
       return new Promise((resolve) => {
         setTimeout(resolve, ms).unref();
       });
@@ -42544,7 +42544,7 @@ var require_util8 = __commonJS({
     module2.exports = {
       isValidLastEventId,
       isASCIINumber,
-      delay
+      delay: delay2
     };
   }
 });
@@ -42966,7 +42966,7 @@ var require_eventsource = __commonJS({
     var { parseMIMEType } = require_data_url();
     var { createFastMessageEvent } = require_events();
     var { isNetworkError } = require_response2();
-    var { delay } = require_util8();
+    var { delay: delay2 } = require_util8();
     var { kEnumerableProperty } = require_util();
     var { environmentSettingsObject } = require_util2();
     var { getGlobalDispatcher } = require_global2();
@@ -43139,7 +43139,7 @@ var require_eventsource = __commonJS({
         if (this.#readyState === CLOSED) return;
         this.#readyState = CONNECTING;
         this.dispatchEvent(new Event("error"));
-        await delay(this.#state.reconnectionTime);
+        await delay2(this.#state.reconnectionTime);
         if (this.#readyState !== CONNECTING) return;
         if (this.#state.lastEventId.length) {
           this.#request.headersList.set("last-event-id", this.#state.lastEventId, true);
@@ -44104,6 +44104,46 @@ function realtimeConfigHandler(req, res) {
   });
 }
 
+// src/coremock/src/handlers/realtimeStream.ts
+var streams = /* @__PURE__ */ new WeakMap();
+function realtimeStreamHandler(req, res) {
+  const app2 = req.appData;
+  if (!app2) {
+    res.status(401).json({ message: "Unauthorized" });
+    return;
+  }
+  let connections = streams.get(app2);
+  if (!connections) {
+    connections = /* @__PURE__ */ new Set();
+    streams.set(app2, connections);
+  }
+  res.set({
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache"
+  });
+  res.flushHeaders();
+  connections.add(res);
+  const ping = setInterval(() => res.write(": ping\n\n"), 3e4);
+  res.on("close", () => {
+    clearInterval(ping);
+    connections.delete(res);
+  });
+}
+function publishRealtimeEvent(app2, event, data) {
+  const connections = streams.get(app2);
+  if (!connections?.size) {
+    return false;
+  }
+  const message = `event: ${event}
+data: ${JSON.stringify(data)}
+
+`;
+  for (const stream of connections) {
+    stream.write(message);
+  }
+  return true;
+}
+
 // src/coremock/src/zen/events.ts
 var events = /* @__PURE__ */ new Map();
 function normalizeTypesInApiSpec(schema) {
@@ -44260,6 +44300,119 @@ function updateListsHandler(req, res) {
   res.json({ success: true });
 }
 
+// src/coremock/src/handlers/sidequest.ts
+var import_promises = require("node:timers/promises");
+var fixtures = /* @__PURE__ */ new WeakMap();
+async function reply(res, match) {
+  if (!match) {
+    res.status(204).end();
+    return;
+  }
+  if (match.response === "timeout") {
+    return;
+  }
+  if (match.delayMs) {
+    await (0, import_promises.setTimeout)(match.delayMs);
+  }
+  if (!res.destroyed) {
+    res.json(match.response);
+  }
+}
+function registerSidequest(app2) {
+  app2.post(
+    "/api/runtime/sidequest/fixture",
+    checkToken,
+    (req, res) => {
+      fixtures.set(req.appData, {
+        fixture: req.body,
+        updatedAt: Date.now(),
+        lookups: [],
+        submissions: []
+      });
+      res.status(204).end();
+    }
+  );
+  app2.get(
+    "/api/runtime/sidequest/fixture",
+    checkToken,
+    (req, res) => {
+      const state = fixtures.get(req.appData);
+      if (!state) {
+        res.status(404).end();
+        return;
+      }
+      res.json({
+        lookups: state.lookups,
+        submissions: state.submissions,
+        config: { ...state.fixture.config, updatedAt: state.updatedAt }
+      });
+    }
+  );
+  app2.patch(
+    "/api/runtime/sidequest/fixture",
+    checkToken,
+    (req, res) => {
+      const state = fixtures.get(req.appData);
+      if (!state) {
+        res.status(404).end();
+        return;
+      }
+      const { updatedAt, ...config } = req.body;
+      state.fixture.config = config;
+      state.updatedAt = updatedAt;
+      res.status(204).end();
+    }
+  );
+  app2.post(
+    "/api/runtime/sidequest/fixture/ips-changed",
+    checkToken,
+    (req, res) => {
+      const app3 = req.appData;
+      if (!fixtures.has(app3) || !publishRealtimeEvent(app3, "sidequest-ips-changed", req.body)) {
+        res.status(409).end();
+        return;
+      }
+      res.status(204).end();
+    }
+  );
+  app2.get(
+    "/api/runtime/sidequest/config",
+    checkToken,
+    (req, res) => {
+      const state = fixtures.get(req.appData);
+      if (!state) {
+        res.status(204).end();
+        return;
+      }
+      res.json({ ...state.fixture.config, updatedAt: state.updatedAt });
+    }
+  );
+  app2.post(
+    "/api/runtime/sidequest/response",
+    checkToken,
+    (req, res) => {
+      const state = fixtures.get(req.appData);
+      state?.lookups.push(req.body);
+      const match = state?.fixture.lookupResponses.find(
+        ({ path, method }) => path === req.body.path && method === req.body.method
+      );
+      return reply(res, match);
+    }
+  );
+  app2.post(
+    "/api/runtime/sidequest/submit",
+    checkToken,
+    (req, res) => {
+      const state = fixtures.get(req.appData);
+      state?.submissions.push(req.body);
+      const match = state?.fixture.submitResponses.find(
+        ({ continuationId, answer }) => continuationId === req.body.continuationId && answer === req.body.bodyFields?.answer
+      );
+      return reply(res, match);
+    }
+  );
+}
+
 // src/coremock/app.ts
 var app = (0, import_express.default)();
 var port = process.env.PORT || 3e3;
@@ -44273,10 +44426,12 @@ app.get("/api/runtime/config", checkToken, getConfigHandler);
 app.post("/api/runtime/config", checkToken, updateConfigHandler);
 app.get("/api/runtime/config/delivery", checkToken, getConfigDeliveryHandler);
 app.get("/config", checkToken, realtimeConfigHandler);
+app.get("/api/runtime/stream", checkToken, realtimeStreamHandler);
 app.get("/api/runtime/events", checkToken, listEventsHandler);
 app.post("/api/runtime/events", checkToken, captureEventHandler);
 app.get("/api/runtime/firewall/lists", checkToken, listsHandler);
 app.post("/api/runtime/firewall/lists", checkToken, updateListsHandler);
+registerSidequest(app);
 app.post("/api/runtime/apps", createApp);
 app.post("/api/runtime/apps/down", checkToken, setTokenDownHandler);
 app.post("/api/runtime/apps/timeout", checkToken, setTokenTimeoutHandler);

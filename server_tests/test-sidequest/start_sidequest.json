@@ -1,0 +1,80 @@
+{
+  "config": {
+    "enabled": true,
+    "sidequestIPs": ["1.1.1.1", "8.8.8.8", "208.67.222.222"],
+    "responseTimeoutMs": 1000,
+    "maxBodySizeBytes": 128,
+    "maxInflightRequests": 1
+  },
+  "lookupResponses": [
+    {
+      "path": "/test%2Fdecoy",
+      "method": "GET",
+      "response": {
+        "kind": "decoy",
+        "status": 200,
+        "headers": { "Content-Type": "text/plain", "Cache-Control": "public" },
+        "bodyBase64": "dGVzdCBkZWNveQ=="
+      }
+    },
+    {
+      "path": "/test%2Fdecoy",
+      "method": "HEAD",
+      "response": {
+        "kind": "decoy",
+        "status": 200,
+        "headers": { "Content-Type": "text/plain", "Cache-Control": "public" },
+        "bodyBase64": "dGVzdCBkZWNveQ=="
+      }
+    },
+    {
+      "path": "/test_ratelimiting_1",
+      "method": "GET",
+      "response": {
+        "kind": "decoy",
+        "status": 200,
+        "headers": { "Content-Type": "text/plain" },
+        "bodyBase64": "dGVzdCBkZWNveQ=="
+      }
+    },
+    {
+      "path": "/api/create-form",
+      "method": "POST",
+      "delayMs": 400,
+      "response": {
+        "kind": "form",
+        "continuationId": "test-continuation",
+        "challengeHash": "5eeab59783e596bbdfe8027605f0709d01502812bb7672806e8959df3bd6165c",
+        "bodyFields": ["answer"]
+      }
+    },
+    {
+      "path": "/api/create",
+      "method": "POST",
+      "response": "timeout"
+    }
+  ],
+  "submitResponses": [
+    {
+      "continuationId": "test-continuation",
+      "answer": "42",
+      "response": {
+        "kind": "decoy",
+        "status": 200,
+        "headers": { "Content-Type": "text/plain" },
+        "bodyBase64": "dGVzdCBjb250aW51YXRpb24gcmVzcG9uc2U="
+      }
+    },
+    {
+      "continuationId": "test-continuation",
+      "answer": "slow",
+      "delayMs": 800,
+      "response": {
+        "kind": "decoy",
+        "status": 200,
+        "headers": { "Content-Type": "text/plain" },
+        "bodyBase64": "bGF0ZSBkZWNveQ=="
+      }
+    }
+  ]
+}

@@ -146,6 +146,16 @@ def run_setup(test_name: str, database: psycopg.Connection) -> None:
             json=json.loads(firewall_path.read_text(encoding="utf-8")),
         )
 
+    sidequest_path = test_dir / "start_sidequest.json"
+    if sidequest_path.is_file():
+        print("Uploading Sidequest fixture", flush=True)
+        request_core(
+            "POST",
+            "/api/runtime/sidequest/fixture",
+            headers=headers,
+            json=json.loads(sidequest_path.read_text(encoding="utf-8")),
+        )
+
     print("Validating core app token", flush=True)
     request_core("GET", "/api/runtime/events", headers=headers)
     print(f"Setup completed for {test_name}", flush=True)

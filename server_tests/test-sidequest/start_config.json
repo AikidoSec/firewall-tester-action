@@ -1,0 +1,11 @@
+{
+  "allowedIPAddresses": ["8.8.8.8"],
+  "enabledFeatures": ["realtime_updates"],
+  "endpoints": [
+    {
+      "route": "/test_ratelimiting_2",
+      "method": "GET",
+      "forceProtectionOff": true
+    }
+  ]
+}

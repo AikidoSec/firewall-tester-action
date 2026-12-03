@@ -7,10 +7,12 @@ import { getConfigHandler } from './src/handlers/getConfig.js'
 import { updateConfigHandler } from './src/handlers/updateConfig.js'
 import { getConfigDeliveryHandler } from './src/handlers/getConfigDelivery.js'
 import { realtimeConfigHandler } from './src/handlers/realtimeConfig.js'
+import { realtimeStreamHandler } from './src/handlers/realtimeStream.js'
 import { listEventsHandler } from './src/handlers/listEvents.js'
 import { captureEventHandler } from './src/handlers/captureEvent.js'
 import { listsHandler } from './src/handlers/listsHandler.js'
 import { updateListsHandler } from './src/handlers/updateListsHandler.js'
+import { registerSidequest } from './src/handlers/sidequest.js'
 import {
   setTokenDownHandler,
   clearTokenDownHandler,
@@ -35,12 +37,15 @@ app.post('/api/runtime/config', checkToken, updateConfigHandler)
 app.get('/api/runtime/config/delivery', checkToken, getConfigDeliveryHandler)
 
 app.get('/config', checkToken, realtimeConfigHandler)
+app.get('/api/runtime/stream', checkToken, realtimeStreamHandler)
 
 app.get('/api/runtime/events', checkToken, listEventsHandler)
 app.post('/api/runtime/events', checkToken, captureEventHandler)
 
 app.get('/api/runtime/firewall/lists', checkToken, listsHandler)
 app.post('/api/runtime/firewall/lists', checkToken, updateListsHandler)
+
+registerSidequest(app)
 
 app.post('/api/runtime/apps', createApp)
 // when this endpoint is called, the server should go down (will respind with 503 at any request for that token)

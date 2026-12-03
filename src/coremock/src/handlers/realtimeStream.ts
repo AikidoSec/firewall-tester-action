@@ -1,7 +1,12 @@
 import type { Response } from 'express'
 import type { AppData, RequestWithAppData } from '../types.js'
+import { getAppConfig } from '../zen/config.js'
 
 const streams = new WeakMap<AppData, Set<Response>>()
+
+function formatEvent(event: string, data: unknown) {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+}
 
 export function realtimeStreamHandler(req: RequestWithAppData, res: Response) {
   const app = req.appData
@@ -20,7 +25,8 @@ export function realtimeStreamHandler(req: RequestWithAppData, res: Response) {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache'
   })
-  res.flushHeaders()
+  const { serviceId, configUpdatedAt } = getAppConfig(app)
+  res.write(formatEvent('config-updated', { serviceId, configUpdatedAt }))
   connections.add(res)
   const ping = setInterval(() => res.write(': ping\n\n'), 30_000)
   res.on('close', () => {
@@ -39,7 +45,7 @@ export function publishRealtimeEvent(
     return false
   }
 
-  const message = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+  const message = formatEvent(event, data)
   for (const stream of connections) {
     stream.write(message)
   }

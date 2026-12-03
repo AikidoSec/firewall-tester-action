@@ -44106,6 +44106,12 @@ function realtimeConfigHandler(req, res) {
 
 // src/coremock/src/handlers/realtimeStream.ts
 var streams = /* @__PURE__ */ new WeakMap();
+function formatEvent(event, data) {
+  return `event: ${event}
+data: ${JSON.stringify(data)}
+
+`;
+}
 function realtimeStreamHandler(req, res) {
   const app2 = req.appData;
   if (!app2) {
@@ -44121,7 +44127,8 @@ function realtimeStreamHandler(req, res) {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache"
   });
-  res.flushHeaders();
+  const { serviceId, configUpdatedAt } = getAppConfig(app2);
+  res.write(formatEvent("config-updated", { serviceId, configUpdatedAt }));
   connections.add(res);
   const ping = setInterval(() => res.write(": ping\n\n"), 3e4);
   res.on("close", () => {
@@ -44134,10 +44141,7 @@ function publishRealtimeEvent(app2, event, data) {
   if (!connections?.size) {
     return false;
   }
-  const message = `event: ${event}
-data: ${JSON.stringify(data)}
-
-`;
+  const message = formatEvent(event, data);
   for (const stream of connections) {
     stream.write(message);
   }

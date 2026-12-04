@@ -43,6 +43,9 @@ include:
   - ./server_tests/test-stored-ssrf/compose.yml
   - ./server_tests/test-stored-ssrf-no-context/compose.yml
   - ./server_tests/test-user-ip-from-proxy/compose.yml
+  - ./server_tests/test-user-ip-from-proxy-disabled/compose.yml
+  - ./server_tests/test-user-ip-from-proxy-two-hops/compose.yml
+  - ./server_tests/test-user-ip-from-proxy-trusted-cidr/compose.yml
   - ./server_tests/test-user-rate-limiting-1-minute/compose.yml
   - ./server_tests/test-user-rate-limiting-1-minute-enable-disable/compose.yml
   - ./server_tests/test-user-rate-limiting-1-minute-for-wildcard-route/compose.yml

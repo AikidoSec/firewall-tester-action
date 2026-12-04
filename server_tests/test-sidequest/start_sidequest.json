@@ -44,8 +44,7 @@
       "response": {
         "kind": "form",
         "continuationId": "test-continuation",
-        "challengeHash": "5eeab59783e596bbdfe8027605f0709d01502812bb7672806e8959df3bd6165c",
-        "bodyFields": ["answer"]
+        "bodyFields": ["answer", "challenge"]
       }
     },
     {
@@ -58,6 +57,7 @@
     {
       "continuationId": "test-continuation",
       "answer": "42",
+      "challenge": "test-challenge",
       "response": {
         "kind": "decoy",
         "status": 200,
@@ -68,6 +68,7 @@
     {
       "continuationId": "test-continuation",
       "answer": "slow",
+      "challenge": "test-challenge",
       "delayMs": 800,
       "response": {
         "kind": "decoy",

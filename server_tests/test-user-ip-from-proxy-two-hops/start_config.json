@@ -1,0 +1,16 @@
+{
+  "endpoints": [
+    {
+      "method": "GET",
+      "route": "/api/pets",
+      "forceProtectionOff": false,
+      "graphql": null,
+      "allowedIPAddresses": ["2.16.53.5", "fe80::1", "fe80::2%eth0"],
+      "rateLimiting": {
+        "enabled": false,
+        "maxRequests": 100,
+        "windowSizeInMS": 60000
+      }
+    }
+  ]
+}

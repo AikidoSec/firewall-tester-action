@@ -1,4 +1,3 @@
-import time
 from socket import gethostname, gethostbyname
 from testlib import *
 from core_api import CoreApi
@@ -15,41 +14,33 @@ from the proxy header — not the raw TCP connection IP (e.g. Docker bridge).
    The runner and app are separate containers, so the runner is the client.
 '''
 
-REAL_CLIENT_IP = "11.22.33.44"
-USER_ID = "42"
-USER_ID_WITHOUT_PROXY_HEADER = "43"
-
-
 @with_heartbeats
 def run_test(s: TestServer, c: CoreApi, collector, heartbeats):
-    for _ in range(3):
-        response = s.get("/api/pets/", headers={
-            "user": USER_ID,
-            "X-Real-IP": REAL_CLIENT_IP
-        })
-        collector.soft_assert_response_code_is(response, 200)
-        time.sleep(0.5)
+    runner_ip = gethostbyname(gethostname())
+    cases = [
+        ("42", "11.22.33.44", "11.22.33.44"),
+        ("43", None, runner_ip),
+        ("44", "11.22.33.44, 2.16.53.5, 10.0.0.5", "2.16.53.5"),
+    ]
+    for user_id, proxy_header, _ in cases:
+        headers = {"user": user_id}
+        if proxy_header is not None:
+            headers["X-Real-IP"] = proxy_header
+        response = s.get("/api/pets/", headers=headers)
+        collector.soft_assert_response_code_is(response, 200, f"User {user_id}, X-Real-IP={proxy_header!r}")
 
-    response = s.get("/api/pets/", headers={"user": USER_ID_WITHOUT_PROXY_HEADER})
-    collector.soft_assert_response_code_is(response, 200)
-
-    users = heartbeats.wait_for_entries({USER_ID, USER_ID_WITHOUT_PROXY_HEADER}, field="users", key="id")
+    user_ids = {user_id for user_id, _, _ in cases}
+    users = heartbeats.wait_for_entries(user_ids, field="users", key="id")
     collector.raise_if_failures()
-
-    users_by_id = {str(user.get("id")): user for user in users}
-    last_ip = users_by_id[USER_ID].get("lastIpAddress", "")
-    collector.soft_assert(
-        last_ip == REAL_CLIENT_IP,
-        f"User lastIpAddress should be '{REAL_CLIENT_IP}' (from X-Real-IP header), "
-        f"but got '{last_ip}' (likely the Docker bridge/proxy IP)")
-
-    user_without_proxy = users_by_id[USER_ID_WITHOUT_PROXY_HEADER]
-    expected_ip = gethostbyname(gethostname())
-    actual_ip = user_without_proxy.get("lastIpAddress", "").removeprefix("::ffff:")
-    collector.soft_assert(
-        actual_ip == expected_ip,
-        f"User {USER_ID_WITHOUT_PROXY_HEADER} lastIpAddress should be '{expected_ip}' "
-        f"(the test runner's IP), but got '{actual_ip}'")
+    reported_ips = {str(user["id"]): user.get("lastIpAddress") for user in users}
+    for user_id, proxy_header, expected_ip in cases:
+        actual_ip = reported_ips[user_id]
+        if proxy_header is None and actual_ip:
+            actual_ip = actual_ip.removeprefix("::ffff:")
+        collector.soft_assert(
+            actual_ip == expected_ip,
+            f"User {user_id}, X-Real-IP={proxy_header!r}: expected {expected_ip}, got {actual_ip!r}",
+        )
 
 
 if __name__ == "__main__":

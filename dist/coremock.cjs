@@ -44410,7 +44410,7 @@ function registerSidequest(app2) {
       const state = fixtures.get(req.appData);
       state?.submissions.push(req.body);
       const match = state?.fixture.submitResponses.find(
-        ({ continuationId, answer }) => continuationId === req.body.continuationId && answer === req.body.bodyFields?.answer
+        ({ continuationId, answer, challenge }) => continuationId === req.body.continuationId && answer === req.body.bodyFields?.answer && challenge === req.body.bodyFields?.challenge
       );
       return reply(res, match);
     }

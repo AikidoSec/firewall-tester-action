@@ -18,6 +18,7 @@ type SidequestFixture = {
   submitResponses: (FixtureResponse & {
     continuationId: string
     answer: string
+    challenge: string
   })[]
 }
 
@@ -145,9 +146,10 @@ export function registerSidequest(app: Express) {
       const state = fixtures.get(req.appData!)
       state?.submissions.push(req.body)
       const match = state?.fixture.submitResponses.find(
-        ({ continuationId, answer }) =>
+        ({ continuationId, answer, challenge }) =>
           continuationId === req.body.continuationId &&
-          answer === req.body.bodyFields?.answer
+          answer === req.body.bodyFields?.answer &&
+          challenge === req.body.bodyFields?.challenge
       )
       return reply(res, match)
     }

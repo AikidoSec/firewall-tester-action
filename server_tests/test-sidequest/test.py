@@ -107,27 +107,28 @@ def check_forms(s, c):
     assert submissions == [{
         "ipAddress": IP,
         "continuationId": "test-continuation",
-        "bodyFields": {"answer": "42"},
+        "bodyFields": {"answer": "42", "challenge": "test-challenge"},
     }], submissions
 
-    response = submit("wrong", "Wrong Challenge Pet")
-    assert_response_code_is(response, 200, "Invalid challenge should reach the app")
     response = submit("test-challenge", "Oversized Form Pet", answer="x" * 128)
     assert_response_code_is(response, 200, "Oversized form should reach the app")
     assert traffic(c)["submissions"] == after["submissions"], "Sidequest submitted an invalid form"
 
-    for answer, name, label in (
-        ("wrong answer", "Submission Miss Pet", "204 from /submit"),
-        ("slow", "Submission Timeout Pet", "Total deadline exceeded by /response and /submit"),
-    ):
-        response = submit("test-challenge", name, answer)
+    fallthroughs = (
+        ("wrong", "42", "Wrong Challenge Pet", "Invalid challenge rejected by /submit"),
+        ("test-challenge", "wrong answer", "Submission Miss Pet", "204 from /submit"),
+        ("test-challenge", "slow", "Submission Timeout Pet", "Total deadline exceeded by /response and /submit"),
+    )
+    for challenge, answer, name, label in fallthroughs:
+        response = submit(challenge, name, answer)
         assert_response_code_is(response, 200, label)
         assert response.text not in ("test continuation response", "late decoy"), label
 
     submissions = traffic(c)["submissions"][len(after["submissions"]):]
     assert submissions == [
-        {"ipAddress": IP, "continuationId": "test-continuation", "bodyFields": {"answer": answer}}
-        for answer in ("wrong answer", "slow")
+        {"ipAddress": IP, "continuationId": "test-continuation",
+         "bodyFields": {"answer": answer, "challenge": challenge}}
+        for challenge, answer, _, _ in fallthroughs
     ], submissions
 
 

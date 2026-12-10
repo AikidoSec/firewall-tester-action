@@ -2,14 +2,13 @@ from testlib import *
 from core_api import CoreApi
 
 """
-Routes with forceProtectionOff do not count towards the reported statistics
+Routes with forceProtectionOff are counted and discovered, but attacks are not blocked or reported
 
 This test verifies that:
 1. Requests to routes with protection disabled are not blocked, even when they contain attacks
-2. Requests to routes with protection disabled are not counted in `stats.requests.total`
-3. Requests to routes with protection disabled do not generate API spec discovery data (routes in heartbeat)
+2. Requests to routes with protection disabled are still counted in `stats.requests.total`
+3. Routes with protection disabled are still discovered (routes in heartbeat)
 4. Requests to routes with protection disabled do not count towards attack statistics
-5. Requests to a route with protection enabled are still counted
 """
 
 
@@ -34,11 +33,12 @@ def run_test(s: TestServer, c: CoreApi, collector, heartbeats):
     response = s.get("/api/pets/")
     collector.soft_assert_response_code_is(response, 200, "GET /api/pets")
 
-    heartbeats.wait_for_counts("requests", "total", 2, since_startup=True)
-    for route in heartbeats.entries("routes", since_startup=True):
+    heartbeats.wait_for_counts("requests", "total", 7, since_startup=True)
+    discovered = {route["path"] for route in heartbeats.entries("routes", since_startup=True)}
+    for path in ("/api/create", "/api/read"):
         collector.soft_assert(
-            route["path"] not in ("/api/create", "/api/read"),
-            f"Heartbeat should not contain routes with protection off: {route}",
+            path in discovered,
+            f"Route with protection off {path} should still be discovered, found {sorted(discovered)}",
         )
 
     attacks = heartbeats.attacks_detected()

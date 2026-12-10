@@ -33,7 +33,7 @@ def run_test(s: TestServer, c: CoreApi, collector, heartbeats):
     response = s.get("/api/pets/")
     collector.soft_assert_response_code_is(response, 200, "GET /api/pets")
 
-    heartbeats.wait_for_counts("requests", "total", 6, since_startup=True)
+    heartbeats.wait_for_counts("requests", "total", 7, since_startup=True)
     discovered = {route["path"] for route in heartbeats.entries("routes", since_startup=True)}
     for path in ("/api/create", "/api/read"):
         collector.soft_assert(

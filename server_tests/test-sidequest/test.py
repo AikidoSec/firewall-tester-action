@@ -206,7 +206,7 @@ def run_test(s: TestServer, c: CoreApi, collector, heartbeats):
     assert "Decoy Pet" not in names, "App handled the form after Sidequest served a decoy"
 
     # Count the app responses, including the runner's startup request, but not decoys or bypasses.
-    heartbeats.wait_for_counts("requests", "total", 9 + readiness_requests, since_startup=True)
+    heartbeats.wait_for_counts("requests", "total", 10 + readiness_requests, since_startup=True)
     routes = {route["path"] for route in heartbeats.entries("routes", since_startup=True)}
     collector.soft_assert("/api/create" in routes, f"Missing fallthrough route in heartbeat: {routes}")
     collector.soft_assert(

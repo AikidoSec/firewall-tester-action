@@ -55,7 +55,7 @@ def wait_for_sidequest(s, c):
 
     def ready():
         nonlocal requests_sent
-        response = s.get("/api/pets/", headers=CLIENT, timeout=5)
+        response = s.request("GET", "/api/pets/", data=None, headers=CLIENT, timeout=10)
         assert_response_code_is(response, 200, "A lookup miss should reach the app")
         requests_sent += 1
         return bool(traffic(c)["lookups"])

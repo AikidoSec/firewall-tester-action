@@ -29,6 +29,7 @@ include:
   - ./server_tests/test-internet-not-available/compose.yml
   - ./server_tests/test-invalid-token/compose.yml
   - ./server_tests/test-ip-lists-monitoring/compose.yml
+  - ./server_tests/test-ipv6-rate-limiting/compose.yml
   - ./server_tests/test-logs-sensitive-data/compose.yml
   - ./server_tests/test-no-token-set/compose.yml
   - ./server_tests/test-outbound-domain-blocking/compose.yml

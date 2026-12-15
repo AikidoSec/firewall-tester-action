@@ -27,3 +27,9 @@ changing the expectation.
 - After editing `src/coremock/`, run `npm ci` and `npm run bundle:core` from the
   repo root. Include the regenerated `dist/coremock.cjs` in the change. Run
   `npm run format:check` to match CI.
+
+## Keeping this file useful
+
+If you discover a command, convention or pitfall that would have saved you time,
+add it here. Keep it short, general and relevant to future changes. Avoid
+PR-specific details.

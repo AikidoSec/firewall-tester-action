@@ -282,17 +282,21 @@
           if (profiles[name]) test.add(new Option(name, name))
           continue
         }
-        const all = keys.flatMap((key) => profiles[name + '/' + key] || [])
-        if (!all.length) continue
-        profiles[name] = all
-        batches[name] = {
-          requests: Object.values(workloads).reduce(
-            (sum, batch) => sum + batch.requests,
-            0
-          )
-        }
         const prefix = Object.keys(tests).length > 1 ? name + ' · ' : ''
-        test.add(new Option(prefix + 'All requests', name))
+        const measured = keys.filter((key) => key !== 'warmup')
+        const samples = measured.flatMap(
+          (key) => profiles[name + '/' + key] || []
+        )
+        if (samples.length) {
+          profiles[name] = samples
+          batches[name] = {
+            requests: measured.reduce(
+              (sum, key) => sum + workloads[key].requests,
+              0
+            )
+          }
+          test.add(new Option(prefix + 'Measured requests', name))
+        } else if (!profiles[name + '/warmup']) continue
         for (const [key, batch] of Object.entries(workloads)) {
           const id = name + '/' + key
           batches[id] = batch

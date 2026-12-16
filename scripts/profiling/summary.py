@@ -8,7 +8,8 @@ def add_links(summary, results, url):
     samples = json.loads((results / "sample-counts.json").read_text())
     totals = Counter()
     for key, count in samples.items():
-        totals[key.split("/")[0]] += count
+        if not key.endswith("/warmup"):
+            totals[key.split("/")[0]] += count
 
     table, separator, failures = summary.partition("\n<details>")
     lines = table.splitlines()

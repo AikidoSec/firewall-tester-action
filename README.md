@@ -51,7 +51,9 @@ Only `test-performance` enables it. The default `all` suite skips this
 benchmark. Run it with `test_name: test-performance`.
 
 Click **CPU flame graph** below the test counts or the test's **CPU time** to
-download the HTML report. The graph excludes startup and warmup.
+download the HTML report. **Measured requests** combines 400 requests per
+completed workload. Select **Warmup** to inspect about 20 seconds of benchmark
+traffic separately. Both views exclude app startup.
 
 ## Inputs
 

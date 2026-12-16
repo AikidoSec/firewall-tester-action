@@ -117,14 +117,15 @@ runner_temp_absolute="$(cd "$RUNNER_TEMP" && pwd)"
 results_dir="$runner_temp_absolute/compose-suite-results"
 export RUNNER_TEMP_COMPOSE="$(compose_path "$results_dir")"
 
-export COMPOSE_PROFILES="$TEST_SUITE"
+active_test_profile="$TEST_SUITE"
 if [ -n "$TEST_NAME" ] || [ -n "$RUN_TESTS" ]; then
-  COMPOSE_PROFILES="*"
+  active_test_profile="*"
 fi
 
 compose=(
   docker compose
   --parallel "$MAX_PARALLEL_TESTS"
+  --profile "$active_test_profile"
   --env-file "$compose_env_file"
   -f "$compose_file"
 )
@@ -136,7 +137,7 @@ while IFS= read -r service; do
     available_tests+=("$service")
   fi
 done < <(sort <<< "$all_services")
-if [ "$COMPOSE_PROFILES" != "*" ] && [ "${#available_tests[@]}" -eq 0 ]; then
+if [ "$active_test_profile" != "*" ] && [ "${#available_tests[@]}" -eq 0 ]; then
   echo "Unknown test suite: $TEST_SUITE" >&2
   echo "Available suites:" >&2
   "${compose[@]}" config --profiles | grep -Fvx build >&2
@@ -309,7 +310,7 @@ run_compose_suite() (
   "${compose[@]}" start --wait --wait-timeout "$STARTUP_TIMEOUT" "${support_services[@]}"
 
   profile_services=""
-  if [ "$container_os" = linux ]; then
+  if [ "$container_os" = "linux" ]; then
     profile_services="$(docker ps --all --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \
       --filter label=profile=true --format '{{.Label "com.docker.compose.service"}}')"
   fi

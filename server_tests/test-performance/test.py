@@ -24,16 +24,14 @@ def send_batch(session, request, expected, count):
     return count, None
 
 
-def run_test(port):
-    base = f"http://{TEST_SERVER_HOST}:{port}"
+def prepare_workloads(base):
     workloads = {}
-    batches = {}
 
     def prepare(key, label, route, expected=200, **kwargs):
         method = "POST" if "json" in kwargs or "data" in kwargs else "GET"
         request = requests.Request(method, base + route, **kwargs).prepare()
-        workloads[key] = (request, expected)
-        batches[key] = {"label": label, "route": f"{method} {route}", "requests": 0}
+        result = {"label": label, "route": f"{method} {route}", "requests": 0}
+        workloads[key] = (request, expected, result)
 
     prepare("simple", "Simple GET", "/test_ratelimiting_2")
     prepare("headers", "Query, cookies and user headers", "/test_ratelimiting_2",
@@ -61,33 +59,43 @@ def run_test(port):
     prepare("form", "URL-encoded form", "/api/create-form", data={"name": "Milo", "age": 4})
     prepare("multipart", "Multipart upload", "/api/create-form", data={"name": "Rex"},
             files={"file": ("notes.txt", b"pet care\n" * 1024, "text/plain")})
+    return workloads
 
-    def run_round(session, count, *, measure=False):
-        sent = 0
-        for key, (request, expected) in list(workloads.items()):
-            batch = batches[key]
-            start = time.time_ns()
-            attempts, error = send_batch(session, request, expected, count)
-            sent += attempts
-            if error:
-                batch["status"] = f"Skipped ({error})"
-                print(batch["label"], batch["status"])
-                del workloads[key]
-            elif measure:
-                batch.update(start=start, end=time.time_ns(), requests=count, status=str(expected))
-                print(batch["label"], count, "requests", expected)
-        return sent
 
+def run_round(session, workloads, count, *, measure=False):
+    sent = 0
+    for request, expected, result in workloads.values():
+        if "status" in result:
+            continue
+        start = time.time_ns()
+        attempts, error = send_batch(session, request, expected, count)
+        sent += attempts
+        if error:
+            result["status"] = f"Skipped ({error})"
+            print(result["label"], result["status"])
+        elif measure:
+            result.update(start=start, end=time.time_ns(), requests=count, status=str(expected))
+            print(result["label"], count, "requests", expected)
+    return sent
+
+
+def run_test(port):
+    base = f"http://{TEST_SERVER_HOST}:{port}"
+    workloads = prepare_workloads(base)
     with requests.Session() as session:
         session.trust_env = False
         warmup = {"label": "Warmup", "start": time.time_ns(), "requests": 0}
         deadline = time.monotonic() + WARMUP_SECONDS
-        while workloads and time.monotonic() < deadline:
-            warmup["requests"] += run_round(session, WARMUP_BATCH)
+        while time.monotonic() < deadline:
+            sent = run_round(session, workloads, WARMUP_BATCH)
+            if not sent:
+                break
+            warmup["requests"] += sent
             session.get(base + "/clear", timeout=10).raise_for_status()
         warmup["end"] = time.time_ns()
-        run_round(session, REQUESTS, measure=True)
+        run_round(session, workloads, REQUESTS, measure=True)
 
+    batches = {key: result for key, (_, _, result) in workloads.items()}
     path = Path(os.environ["SUITE_RESULTS_DIR"]) / f"{TEST_SERVER_HOST}.workloads.json"
     path.write_text(json.dumps({"warmup": warmup, **batches}), encoding="utf-8")
     if not any(batch["requests"] for batch in batches.values()):

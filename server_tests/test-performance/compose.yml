@@ -1,6 +1,5 @@
 services:
   test-performance:
-    profiles: !override [opt-in]
     labels:
       profile: true
     extends:

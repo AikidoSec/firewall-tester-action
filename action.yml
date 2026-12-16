@@ -24,7 +24,8 @@ inputs:
     default: ''
   test_suite:
     description:
-      Comma-separated test suites to run when test_name/run_tests are not set.
+      Compose profile selecting the test suite when test_name/run_tests are not
+      set.
     required: false
     default: 'all'
   skip_tests:

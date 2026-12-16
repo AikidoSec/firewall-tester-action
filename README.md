@@ -47,13 +47,11 @@ labels:
   profile: true
 ```
 
-Only `test-performance` enables it. The default `all` suite skips this
-benchmark. Run it with `test_name: test-performance`.
-
-Click **CPU flame graph** below the test counts or the test's **CPU time** to
-download the HTML report. **Measured requests** combines 400 requests per
-completed workload. Select **Warmup** to inspect about 20 seconds of benchmark
-traffic separately. Both views exclude app startup.
+The default suite includes `test-performance`, the only test with profiling
+enabled. Click **CPU flame graph** or the test's **CPU time** in the summary.
+**Measured requests** combines 400 requests per completed workload. Select
+**Warmup** to inspect the initial traffic separately. Warmup lasts about 20
+seconds.
 
 ## Inputs
 
@@ -62,7 +60,7 @@ traffic separately. Both views exclude app startup.
 | `dockerfile_path`          | Path to the Dockerfile with the Aikido agent installed          |
 | `test_name`                | Optional single test directory under `server_tests`             |
 | `run_tests`                | Optional comma-separated list of tests to run                   |
-| `test_suite`               | Comma-separated test suites (default: `all`)                    |
+| `test_suite`               | Compose profile selecting a suite (default: `all`)              |
 | `skip_tests`               | Optional comma-separated list of tests to skip                  |
 | `build_args`               | Optional newline-separated Docker build args for the demo image |
 | `app_port`                 | Port exposed by the application during Docker runtime           |
@@ -95,7 +93,7 @@ bash ./scripts/run-compose-tests.sh
 Set `TEST_NAME=test-sql-injection` to run one test, or `TEST_SUITE=ssrf` to run
 a focused suite.
 
-On Linux, set `TEST_NAME=test-performance` to run the benchmark. The script
+Set `TEST_NAME=test-performance` to run only the benchmark. On Linux, the script
 prints the path to the HTML report.
 
 Turn off ProtonVPN before running the suite. It is known to interfere with

@@ -35,9 +35,10 @@ def samples_for_apps(batch, windows_by_app):
             strings[attr["value"]["stringValueStrindex"]]
             for attr in attributes if strings[attr["keyStrindex"]] == "container.id"
         ), None)
-        if container in windows_by_app:
-            for sample in samples(resource):
-                yield sample, windows_by_app[container]
+        if container not in windows_by_app:
+            continue
+        for sample in samples(resource):
+            yield sample, windows_by_app[container]
 
 
 def count_by_workload(timestamps, windows):
@@ -106,7 +107,9 @@ if __name__ == "__main__":
     data = json.dumps(report, separators=(",", ":")).encode()
     payload = b64encode(gzip.compress(data, compresslevel=1)).decode()
     output.write_text(template.replace("PROFILE_DATA", payload))
-    print(json.dumps({
-        key: sum(count for count, _ in stacks)
-        for key, stacks in report["profiles"].items()
-    }))
+    totals = Counter()
+    for key, stacks in report["profiles"].items():
+        test, _, workload = key.partition("/")
+        if workload != "warmup":
+            totals[test] += sum(count for count, _ in stacks)
+    print(json.dumps(totals))

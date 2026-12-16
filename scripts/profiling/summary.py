@@ -1,15 +1,10 @@
-from collections import Counter
 import json
 import os
 from pathlib import Path
 
 
 def add_links(summary, results, url):
-    samples = json.loads((results / "sample-counts.json").read_text())
-    totals = Counter()
-    for key, count in samples.items():
-        if not key.endswith("/warmup"):
-            totals[key.split("/")[0]] += count
+    totals = json.loads((results / "sample-counts.json").read_text())
 
     table, separator, failures = summary.partition("\n<details>")
     lines = table.splitlines()

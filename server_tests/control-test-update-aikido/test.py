@@ -64,7 +64,7 @@ def run_test(s: TestServer, c: CoreApi, cs: TestControlServer):
 
     cs.check_health()
     cs.uninstall_aikido()
-    cs.install_aikido_version("1.4.0")
+    cs.install_aikido_version("1.5.37")
     cs.start_server()
     s.get("/api/pets/")
 

@@ -1,0 +1,17 @@
+services:
+  test-performance:
+    profiles: !override [opt-in]
+    labels:
+      profile: true
+    extends:
+      file: ../compose.templates.${COMPOSE_OS:?Set COMPOSE_OS}.yml
+      service: app-template
+    env_file:
+      - ./test.env
+    environment:
+      AIKIDO_TOKEN: AIK_RUNTIME_1_test-performance
+      DATABASE_NAME: test-performance
+      DATABASE_URL:
+        '${DATABASE_URL_PREFIX:?Set
+        DATABASE_URL_PREFIX}test-performance${DATABASE_URL_SUFFIX:?Set
+        DATABASE_URL_SUFFIX}'

@@ -34,6 +34,7 @@ include:
   - ./server_tests/test-no-token-set/compose.yml
   - ./server_tests/test-outbound-domain-blocking/compose.yml
   - ./server_tests/test-path-traversal/compose.yml
+  - ./server_tests/test-performance/compose.yml
   - ./server_tests/test-rate-limiting-group-id-1-minute/compose.yml
   - ./server_tests/test-rate-limiting-retry-after/compose.yml
   - ./server_tests/test-request-count-exclusions/compose.yml

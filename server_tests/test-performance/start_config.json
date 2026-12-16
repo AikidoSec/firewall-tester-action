@@ -1,0 +1,16 @@
+{
+  "block": true,
+  "blockedUserIds": ["789"],
+  "endpoints": [
+    {
+      "method": "GET",
+      "route": "/test_ratelimiting_1",
+      "forceProtectionOff": false,
+      "rateLimiting": {
+        "enabled": true,
+        "maxRequests": 10000,
+        "windowSizeInMS": 60000
+      }
+    }
+  ]
+}

@@ -33,9 +33,25 @@ jobs:
           skip_tests: test-stored-ssrf
 ```
 
-Set `test_name` or `run_tests` to run a smaller subset. The CI workflow in this
-repository runs all Linux demo apps through a GitHub matrix. Each test has a
-15-minute execution timeout.
+Set `test_name` or `run_tests` to run a smaller subset. Each test has a
+15-minute timeout. On Linux, the summary also shows CPU time and peak memory for
+each app, including startup.
+
+### CPU flame graphs
+
+Add this label to a test's service in its `compose.yml` to profile it on Linux.
+Profiling is off by default.
+
+```yaml
+labels:
+  profile: true
+```
+
+Only `test-performance` enables it. The default `all` suite skips this
+benchmark. Run it with `test_name: test-performance`.
+
+Click **CPU flame graph** below the test counts or the test's **CPU time** to
+download the HTML report. The graph excludes startup and warmup.
 
 ## Inputs
 
@@ -44,7 +60,7 @@ repository runs all Linux demo apps through a GitHub matrix. Each test has a
 | `dockerfile_path`          | Path to the Dockerfile with the Aikido agent installed          |
 | `test_name`                | Optional single test directory under `server_tests`             |
 | `run_tests`                | Optional comma-separated list of tests to run                   |
-| `test_suite`               | Compose profile selecting a suite (default: `all`)              |
+| `test_suite`               | Comma-separated test suites (default: `all`)                    |
 | `skip_tests`               | Optional comma-separated list of tests to skip                  |
 | `build_args`               | Optional newline-separated Docker build args for the demo image |
 | `app_port`                 | Port exposed by the application during Docker runtime           |
@@ -76,6 +92,9 @@ bash ./scripts/run-compose-tests.sh
 
 Set `TEST_NAME=test-sql-injection` to run one test, or `TEST_SUITE=ssrf` to run
 a focused suite.
+
+On Linux, set `TEST_NAME=test-performance` to run the benchmark. The script
+prints the path to the HTML report.
 
 Turn off ProtonVPN before running the suite. It is known to interfere with
 Docker networking and container DNS resolution.

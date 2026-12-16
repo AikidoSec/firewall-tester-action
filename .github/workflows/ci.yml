@@ -113,6 +113,7 @@ jobs:
             ${{ matrix.app.config_propagation_delay || 1 }}
           ignore_failures: ${{ matrix.app.ignore_failures || false }}
           app_env_file: ${{ matrix.app.app_env_file }}
+          test_suite: all,opt-in
 
   server-tests-windows:
     name: dotnet-framework

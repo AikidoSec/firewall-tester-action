@@ -270,6 +270,7 @@ def run_test(test_name: str) -> dict:
     app_port = os.environ.get("APP_PORT", "8080")
     startup_timeout = int(os.environ.get("STARTUP_TIMEOUT", "600"))
     startup_deadline = time.monotonic() + startup_timeout
+    test_started_ns = None
 
     with log_path.open("w", encoding="utf-8", errors="replace") as output:
         try:
@@ -292,6 +293,7 @@ def run_test(test_name: str) -> dict:
                     ["--control_server_port", control_server_port()]
                 )
 
+            test_started_ns = time.time_ns()
             result = subprocess.run(
                 command,
                 cwd=SERVER_TESTS,
@@ -318,6 +320,8 @@ def run_test(test_name: str) -> dict:
         "duration_seconds": round(time.monotonic() - started, 2),
         "error": error,
         "log": str(log_path),
+        "test_started_ns": test_started_ns,
+        "test_finished_ns": time.time_ns(),
     }
     return result
 
@@ -369,6 +373,24 @@ def read_assertions(log: str, test_name: str) -> list[str]:
     return messages
 
 
+def read_test_result(name: str) -> dict:
+    result = json.loads((RESULTS / f"{name}.json").read_text(encoding="utf-8"))
+    result.pop("test_started_ns", None)
+    result.pop("test_finished_ns", None)
+    if IS_WINDOWS:
+        return result
+
+    try:
+        stats = (RESULTS / f"{name}.metrics").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        stats = ""
+    cpu = re.search(r"^usage_usec ([0-9]+)$", stats, re.MULTILINE)
+    peak = re.search(r"^([0-9]+)$", stats, re.MULTILINE)
+    result["cpu_seconds"] = int(cpu[1]) / 1_000_000 if cpu else None
+    result["peak_memory_bytes"] = int(peak[1]) if peak else None
+    return result
+
+
 def write_summary(results: list[dict], skipped: list[str]) -> None:
     ordered = sorted(results, key=lambda result: result["test"])
     passed = sum(result["status"] == "PASS" for result in ordered)
@@ -382,15 +404,6 @@ def write_summary(results: list[dict], skipped: list[str]) -> None:
     print(f"Skipped: {len(skipped)}", flush=True)
     print(f"Failed: {failed}", flush=True)
     print("\nDetailed Results:", flush=True)
-    for result in ordered:
-        print(
-            f"{result['test']:<55} {result['status']:<5} "
-            f"{result['duration_seconds']:>8.2f}s {result['error']}",
-            flush=True,
-        )
-    for test_name in sorted(skipped):
-        print(f"{test_name:<55} SKIP       N/A Skipped", flush=True)
-
     summary = {
         "total": total,
         "passed": passed,
@@ -409,6 +422,8 @@ def write_summary(results: list[dict], skipped: list[str]) -> None:
         test_name: read_assertions(log, test_name)
         for test_name, log in failed_logs.items()
     }
+    metric_columns = [] if IS_WINDOWS else ["CPU time", "Peak memory"]
+    columns = ["Test", "Status", "Duration", *metric_columns, "Error"]
     markdown = [
         "## Test Results Summary",
         "",
@@ -417,21 +432,36 @@ def write_summary(results: list[dict], skipped: list[str]) -> None:
         f"- **Skipped:** {len(skipped)}",
         f"- **Failed:** {failed}",
         "",
-        "| Test | Status | Duration | Error |",
-        "|------|--------|----------|-------|",
+        "| " + " | ".join(columns) + " |",
+        "|" + "---|" * len(columns),
     ]
     for result in ordered:
         status = ":white_check_mark: PASS" if result["status"] == "PASS" else ":x: FAIL"
+        row = [result["test"], status, f"{result['duration_seconds']:.2f}s"]
+        metrics = ""
+        if metric_columns:
+            cpu = result.get("cpu_seconds")
+            peak = result.get("peak_memory_bytes")
+            cpu_time = f"{cpu:.3f}s" if cpu is not None else "N/A"
+            peak_memory = f"{peak / 1024**2:.1f} MiB" if peak is not None else "N/A"
+            row.extend([cpu_time, peak_memory])
+            metrics = f"  CPU time: {cpu_time}  Peak memory: {peak_memory}"
+        print(
+            f"{result['test']:<55} {result['status']:<5} "
+            f"{result['duration_seconds']:>8.2f}s{metrics} {result['error']}",
+            flush=True,
+        )
         error = result["error"].replace("|", "\\|").replace("\n", "<br>")
         assertions = failed_assertions.get(result["test"], [])
         if assertions:
             error = f"{len(assertions)} assertion(s) failed (see details)"
-        markdown.append(
-            f"| {result['test']} | {status} | "
-            f"{result['duration_seconds']:.2f}s | {error} |"
-        )
+        row.append(error)
+        markdown.append("| " + " | ".join(row) + " |")
+    skipped_metrics = ["N/A"] * len(metric_columns)
     for test_name in sorted(skipped):
-        markdown.append(f"| {test_name} | :fast_forward: SKIP | N/A | Skipped |")
+        print(f"{test_name:<55} SKIP       N/A Skipped", flush=True)
+        row = [test_name, ":fast_forward: SKIP", "N/A", *skipped_metrics, "Skipped"]
+        markdown.append("| " + " | ".join(row) + " |")
     markdown.append("")
     for result in ordered:
         if result["status"] == "FAIL":
@@ -492,7 +522,7 @@ def main() -> int:
     skipped = csv_values("SUITE_SKIPPED_TESTS")
 
     if sys.argv[1:] == ["--summarize"]:
-        results = [json.loads((RESULTS / f"{name}.json").read_text(encoding="utf-8")) for name in tests]
+        results = [read_test_result(name) for name in tests]
         write_summary(results, skipped)
         SUITE_COMPLETE.touch()
         return 1 if any(result["status"] == "FAIL" for result in results) else 0

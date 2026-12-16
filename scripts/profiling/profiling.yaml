@@ -1,0 +1,19 @@
+receivers:
+  profiling:
+    samples_per_second: 999
+    monitor_interval: 1s
+    reporter_interval: 2s
+    pid_namespace_translation_mode: auto
+
+exporters:
+  file:
+    path: /samples.jsonl
+
+service:
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    profiles:
+      receivers: [profiling]
+      exporters: [file]

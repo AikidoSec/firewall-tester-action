@@ -1,0 +1,6 @@
+{
+  "blockedUserAgents": "BlockedTestBot",
+  "userAgentDetails": [
+    { "key": "blocked-test-bot", "pattern": "BlockedTestBot" }
+  ]
+}

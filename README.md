@@ -33,9 +33,25 @@ jobs:
           skip_tests: test-stored-ssrf
 ```
 
-Set `test_name` or `run_tests` to run a smaller subset. The CI workflow in this
-repository runs all Linux demo apps through a GitHub matrix. Each test has a
-15-minute execution timeout.
+Set `test_name` or `run_tests` to run a smaller subset. Each test has a
+15-minute timeout. On Linux, the summary also shows CPU time and peak memory for
+each app, including startup.
+
+### CPU flame graphs
+
+Add this label to a test's service in its `compose.yml` to profile it on Linux.
+Profiling is off by default.
+
+```yaml
+labels:
+  profile: true
+```
+
+The default suite includes `test-performance`, the only test with profiling
+enabled. Click **CPU flame graph** or the test's **CPU time** in the summary.
+**Measured requests** combines 400 requests per completed workload. Select
+**Warmup** to inspect the initial traffic separately. Warmup lasts about 20
+seconds.
 
 ## Inputs
 
@@ -76,6 +92,9 @@ bash ./scripts/run-compose-tests.sh
 
 Set `TEST_NAME=test-sql-injection` to run one test, or `TEST_SUITE=ssrf` to run
 a focused suite.
+
+Set `TEST_NAME=test-performance` to run only the benchmark. On Linux, the script
+prints the path to the HTML report.
 
 Turn off ProtonVPN before running the suite. It is known to interfere with
 Docker networking and container DNS resolution.

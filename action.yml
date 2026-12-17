@@ -73,6 +73,7 @@ runs:
         version: v5.5.1
 
     - name: Run Compose tests
+      id: suite
       shell: bash
       env:
         APP_ENV_FILE: ${{ inputs.app_env_file }}
@@ -89,6 +90,22 @@ runs:
         TEST_SOURCE_REF: ${{ github.action_ref }}
         TEST_SUITE: ${{ inputs.test_suite }}
       run: bash "$GITHUB_ACTION_PATH/scripts/run-compose-tests.sh"
+
+    - name: Upload CPU flame graphs
+      id: graphs
+      if: always() && steps.suite.outputs.report != ''
+      continue-on-error: true
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        path: ${{ steps.suite.outputs.report }}
+        archive: false
+
+    - name: Link flame graphs in the test summary
+      if: always() && steps.suite.outputs.report != ''
+      shell: bash
+      env:
+        REPORT_URL: ${{ steps.graphs.outputs.artifact-url }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/profiling/summary.py"
 
     - name: Clean up Compose tests
       if: always()

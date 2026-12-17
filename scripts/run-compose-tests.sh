@@ -56,6 +56,7 @@ if [ "$IGNORE_FAILURES" != "true" ] && [ "$IGNORE_FAILURES" != "false" ]; then
   exit 2
 fi
 
+export container_os
 container_os="$(docker info --format '{{.OSType}}')"
 if [ "$container_os" = "windows" ]; then
   compose_env_file="${COMPOSE_ENV_FILE:-$action_path/compose.windows.env}"
@@ -281,6 +282,11 @@ run_compose_test() {
     echo "Test runner failed for $test_name" >&2
     exit 255
   fi
+  if [ "$container_os" = "linux" ]; then
+    "${compose[@]}" exec -T "$test_name" \
+      sh -c 'exec cat /sys/fs/cgroup/cpu.stat /sys/fs/cgroup/memory.peak' \
+      > "$results_dir/$test_name.metrics" || true
+  fi
   exit 0
 }
 export -f run_compose_test
@@ -303,10 +309,29 @@ run_compose_suite() (
   fi
   "${compose[@]}" start --wait --wait-timeout "$STARTUP_TIMEOUT" "${support_services[@]}"
 
-  if [ "${#tests_to_run[@]}" -gt 0 ]; then
-    printf '%s\0' "${tests_to_run[@]}" |
+  profile_services=""
+  if [ "$container_os" = "linux" ]; then
+    profile_services="$(docker ps --all --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \
+      --filter label=profile=true --format '{{.Label "com.docker.compose.service"}}')"
+  fi
+  parallel_tests=()
+  profiled_tests=()
+  for test_name in "${tests_to_run[@]}"; do
+    if [ -n "$profile_services" ] && grep -Fxq "$test_name" <<< "$profile_services"; then
+      profiled_tests+=("$test_name")
+    else
+      parallel_tests+=("$test_name")
+    fi
+  done
+
+  if [ "${#parallel_tests[@]}" -gt 0 ]; then
+    printf '%s\0' "${parallel_tests[@]}" |
       xargs -0 -P "$MAX_PARALLEL_TESTS" -I '{}' \
         bash -c 'run_compose_test "$@"' _ '{}' "$results_dir" "${compose[@]}"
+  fi
+
+  if [ "${#profiled_tests[@]}" -gt 0 ]; then
+    bash "$script_dir/profiling/run.sh" "$(join_by_comma "${profiled_tests[@]}")" "$results_dir" "${compose[@]}"
   fi
 
   running_services="$("${compose[@]}" ps --status running --services "${support_services[@]}")"
@@ -339,7 +364,7 @@ fi
 if [ -f "$results_dir/summary.md" ]; then
   cat "$results_dir/summary.md"
   cp "$results_dir/summary.md" "$RUNNER_TEMP/compose-suite-summary.md"
-  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ ! -s "$results_dir/sample-counts.json" ]; then
     cat "$results_dir/summary.md" >> "$GITHUB_STEP_SUMMARY"
   fi
 fi

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CPU flame graphs</title>
+    <style>
+      body {
+        margin: 0;
+        color: #172639;
+        background: #f7f9fc;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        background: white;
+        border-bottom: 1px solid #d6dde7;
+        padding: 14px 20px;
+        z-index: 1;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+      select,
+      input,
+      button {
+        font: inherit;
+        color: inherit;
+        padding: 6px 9px;
+        border: 1px solid #becad6;
+        border-radius: 6px;
+        background: white;
+        max-width: 100%;
+      }
+      select {
+        font-weight: 600;
+      }
+      input[type='search'] {
+        width: 15em;
+        margin-left: auto;
+      }
+      button,
+      select,
+      label,
+      g {
+        cursor: pointer;
+      }
+      button:disabled {
+        color: #8392a5;
+        cursor: default;
+      }
+      #info {
+        color: #40546a;
+        margin-top: 12px;
+        line-height: 1.55;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      strong {
+        color: #066960;
+      }
+      main {
+        padding: 14px 20px;
+      }
+      text {
+        font:
+          12px ui-monospace,
+          monospace;
+        pointer-events: none;
+        fill: #152535;
+      }
+      g:hover rect {
+        stroke: #172639;
+        stroke-width: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <b>CPU flame graph</b>
+        <select id="test" aria-label="Test or request type"></select>
+        <label><input id="firewall" type="checkbox" /> Firewall only</label>
+        <input
+          type="search"
+          id="search"
+          placeholder="Find a function or file"
+          aria-label="Find a function or file" />
+        <button id="reset">Reset zoom</button>
+      </nav>
+      <div id="info">
+        <strong id="count"></strong> · <span id="detail"></span>
+      </div>
+    </header>
+    <main>
+      <svg width="100%" role="img" aria-label="CPU call stacks"></svg>
+    </main>
+    <script id="data" type="application/octet-stream">
+      PROFILE_DATA
+    </script>
+    <script type="module">
+      const raw = atob(document.getElementById('data').textContent)
+      const bytes = new Uint8Array(raw.length)
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
+      const data = new Blob([bytes])
+        .stream()
+        .pipeThrough(new DecompressionStream('gzip'))
+      const { frames, profiles, tests } = await new Response(data).json()
+      const test = document.getElementById('test')
+      const firewall = document.getElementById('firewall')
+      const search = document.getElementById('search')
+      const reset = document.getElementById('reset')
+      const detail = document.getElementById('detail')
+      const count = document.getElementById('count')
+      const svg = document.querySelector('svg')
+      const isAgent = frames.map(
+        ([name, path]) =>
+          /\/@aikidosec\/firewall\/|\/aikido_zen\/|\/lib\/aikido\/zen\//.test(
+            path
+          ) ||
+          /^(Aikido::Zen::|Aikido\.Zen\.|github\.com\/AikidoSec\/firewall-go\/|aikido\\|aikido-(extension|request-processor)|libzen_internals)|^(\S+ )?dev\.aikido\.agent(_api)?\./.test(
+            name
+          )
+      )
+      const batches = {}
+      let stacks, root, focusNode, total
+
+      function selectTest() {
+        const id = location.hash.slice(1)
+        test.value = Object.hasOwn(profiles, id) ? id : test.options[0].value
+        stacks = profiles[test.value]
+        document.title = test.selectedOptions[0].text + ' · CPU flame graph'
+        build()
+      }
+
+      function build() {
+        total = 0
+        root = {
+          name: firewall.checked ? 'Firewall samples' : 'All samples',
+          count: 0,
+          children: new Map()
+        }
+        for (const [samples, stack] of stacks) {
+          total += samples
+          const path = firewall.checked
+            ? stack.filter((id) => isAgent[id])
+            : stack
+          if (!path.length) continue
+          let node = root
+          node.count += samples
+          for (const id of path) {
+            if (!node.children.has(id)) {
+              const [name, source] = frames[id]
+              node.children.set(id, {
+                name,
+                source,
+                agent: isAgent[id],
+                count: 0,
+                children: new Map()
+              })
+            }
+            node = node.children.get(id)
+            node.count += samples
+          }
+        }
+        draw(root)
+      }
+
+      function element(parent, tag, attributes, text) {
+        const el = document.createElementNS(svg.namespaceURI, tag)
+        for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, v)
+        if (text) el.textContent = text
+        parent.append(el)
+        return el
+      }
+
+      function draw(node) {
+        focusNode = node
+        reset.disabled = node === root
+        const width = svg.clientWidth
+        const query = search.value.toLowerCase()
+        const batch = batches[test.value]
+        const requests = batch?.requests
+        const description = batch?.route
+          ? batch.route + ' · HTTP ' + batch.status + ' · ' + requests
+          : requests
+        count.textContent =
+          (requests ? description + ' requests · ' : '') +
+          (firewall.checked ? root.count + ' of ' : '') +
+          total +
+          (total === 1 ? ' CPU sample' : ' CPU samples')
+        const hint =
+          node.count && node.count < 10
+            ? 'Few samples. One sample spans ' +
+              Math.round(100 / node.count) +
+              '% of this view.'
+            : 'Teal marks firewall code. Hover for details and click a frame to zoom.'
+        detail.textContent = hint
+        svg.replaceChildren()
+        if (!root.count) {
+          detail.textContent =
+            'No firewall frames identified. Turn off Firewall only to see all stacks.'
+          svg.setAttribute('height', 0)
+          return
+        }
+        let height = 0
+
+        function visit(frame, x, w, y) {
+          if (w < 0.5) return
+          height = Math.max(height, y + 22)
+          const { name, source, agent } = frame
+          const file = source?.split('/').pop()
+          const caption = name === '<anonymous>' && file ? file : name
+          const label = name + (source ? ' · ' + source : '')
+          const title =
+            label +
+            ' · ' +
+            frame.count +
+            ' of ' +
+            total +
+            ' samples (' +
+            ((100 * frame.count) / total).toFixed(1) +
+            '%)'
+          const match = query && label.toLowerCase().includes(query)
+          const color = match
+            ? '#e5afff'
+            : agent
+              ? 'hsl(168 57% ' + (65 + ((name.length * 7) % 17)) + '%)'
+              : 'hsl(35 85% ' + (73 + ((name.length * 7) % 17)) + '%)'
+          const group = element(svg, 'g', {})
+          element(group, 'title', {}, title)
+          element(group, 'rect', {
+            x,
+            y,
+            width: Math.max(0.5, w - 1),
+            height: 21,
+            rx: 2,
+            fill: color
+          })
+          const showCount = w >= 220 && frame !== root
+          const chars = Math.floor((w - (showCount ? 76 : 12)) / 7.6)
+          if (chars > 2)
+            element(
+              group,
+              'text',
+              { x: x + 5, y: y + 15 },
+              caption.length > chars
+                ? caption.slice(0, chars - 1) + '…'
+                : caption
+            )
+          if (showCount)
+            element(
+              group,
+              'text',
+              { x: x + w - 7, y: y + 15, 'text-anchor': 'end' },
+              frame.count
+            )
+          group.onmouseenter = () => (detail.textContent = title)
+          group.onmouseleave = () => (detail.textContent = hint)
+          group.onclick = () => draw(frame)
+          for (const child of frame.children.values()) {
+            const size = (w * child.count) / frame.count
+            visit(child, x, size, y + 22)
+            x += size
+          }
+        }
+        visit(node, 0, width, 0)
+        svg.setAttribute('height', height)
+        window.scrollTo(0, 0)
+      }
+
+      for (const [name, workloads] of Object.entries(tests)) {
+        const keys = Object.keys(workloads)
+        if (!keys.length) {
+          if (profiles[name]) test.add(new Option(name, name))
+          continue
+        }
+        const prefix = Object.keys(tests).length > 1 ? name + ' · ' : ''
+        const measured = keys.filter((key) => key !== 'warmup')
+        const samples = measured.flatMap(
+          (key) => profiles[name + '/' + key] || []
+        )
+        if (samples.length) {
+          profiles[name] = samples
+          batches[name] = {
+            requests: measured.reduce(
+              (sum, key) => sum + workloads[key].requests,
+              0
+            )
+          }
+          test.add(new Option(prefix + 'Measured requests', name))
+        } else if (!profiles[name + '/warmup']) continue
+        for (const [key, batch] of Object.entries(workloads)) {
+          const id = name + '/' + key
+          batches[id] = batch
+          const option = new Option(batch.label, id)
+          if (!profiles[id]) {
+            option.disabled = true
+            option.text += batch.requests ? ' (no samples)' : ' (skipped)'
+          }
+          test.add(option)
+        }
+      }
+      test.hidden = test.options.length === 1
+      if (test.hidden)
+        document.querySelector('nav b').textContent += ' · ' + test.value
+      test.onchange = () => (location.hash = test.value)
+      window.onhashchange = selectTest
+      window.onresize = () => draw(focusNode)
+      firewall.onchange = build
+      search.oninput = () => draw(focusNode)
+      reset.onclick = () => draw(root)
+      selectTest()
+    </script>
+  </body>
+</html>

@@ -1,4 +1,5 @@
 include:
+  - ./server_tests/control-test-apache-shutdown/compose.yml
   - ./server_tests/control-test-detects-attacks-when-started-under-load/compose.yml
   - ./server_tests/control-test-graceful-restart/compose.yml
   - ./server_tests/control-test-graceful-stop/compose.yml

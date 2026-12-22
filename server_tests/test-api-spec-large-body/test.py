@@ -1,4 +1,5 @@
 import json
+from io import BytesIO
 
 from testlib import *
 from core_api import CoreApi
@@ -44,14 +45,11 @@ def check_large_body(s, collector, heartbeats, *, chunked):
     url, body, headers = get_large_body_request()
     framing = "chunked" if chunked else "Content-Length"
     if chunked:
-        payload = json.dumps(body).encode()
-        chunks = (payload[i:i + 65536] for i in range(0, len(payload), 65536))
-        response = s.post_raw(url, chunks, headers=headers)
-        if response.request is not None:
-            collector.soft_assert(
-                response.request.headers.get("Transfer-Encoding") == "chunked"
-                and "Content-Length" not in response.request.headers,
-                "Expected a chunked request without Content-Length")
+        conn = get_raw_connection(s.port)
+        payload = BytesIO(json.dumps(body).encode())
+        conn.request("POST", url, body=payload, headers=headers, encode_chunked=True)
+        response = conn.getresponse()
+        response.read()
     else:
         response = s.post(url, body, headers=headers)
     collector.soft_assert_response_code_is(

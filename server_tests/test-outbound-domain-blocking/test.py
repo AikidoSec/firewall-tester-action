@@ -19,7 +19,7 @@ Tests the outbound domain blocking feature:
    - Allowed domains are reported in heartbeat events
 9. Tests that new domains are allowed when blockNewOutgoingRequests is false
 10. Tests that explicitly blocked domains are still blocked when blockNewOutgoingRequests is false
-11. Tests that detection mode (block: false) doesn't block
+11. Tests that detection mode enforces outbound domain rules
 '''
 
 def test_explicitly_blocked_domain(collector, s: TestServer, heartbeats):
@@ -148,21 +148,26 @@ def test_new_domain_allowed_when_flag_disabled(collector, s: TestServer, c: Core
         response, "blocked an outbound connection")
 
 
-def test_detection_mode(collector, s: TestServer, c: CoreApi):
-    """Test that detection mode (block: false) doesn't block"""
+def test_domain_rules_in_detection_mode(collector, s: TestServer, c: CoreApi):
     c.update_runtime_config_file("config_no_blocking.json")
 
-    response = s.post("/api/request", {"url": "http://evil.example.com"})
+    for hostname in ("evil.example.com", "another-unknown.example.com"):
+        response = s.post("/api/request", {"url": f"http://{hostname}"})
+        collector.soft_assert_response_code_is(
+            response, 500, f"{hostname} should be blocked in detection mode")
+        collector.soft_assert_response_body_contains(
+            response, "blocked an outbound connection")
+
+    response = s.post("/api/request", {"url": "http://safe.example.com"})
     collector.soft_assert_response_code_is(
-        response, 200, "detection mode (block: false) should not block requests to evil.example.com")
+        response, 200, "allowlisted domain should be allowed in detection mode")
 
 
 @with_heartbeats
 def run_test(s: TestServer, c: CoreApi, collector, heartbeats):
     test_explicitly_blocked_domain(collector, s, heartbeats)
-
-   # test_new_domain_allowed_when_flag_disabled(collector, s, c)
-    # test_detection_mode(collector, s, c)
+    test_new_domain_allowed_when_flag_disabled(collector, s, c)
+    test_domain_rules_in_detection_mode(collector, s, c)
 
 
 if __name__ == "__main__":
